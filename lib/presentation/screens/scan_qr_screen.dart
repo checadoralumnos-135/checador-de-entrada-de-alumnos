@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'app_scaffold.dart'; // ✅ Layout base con banner
 
 class ScanQrScreen extends StatefulWidget {
   const ScanQrScreen({super.key});
@@ -13,20 +14,53 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
   final supabase = Supabase.instance.client;
   String? lastScannedId;
   DateTime? lastScanTime;
-  bool isProcessing = false; // 👈 evita duplicados
+  bool isProcessing = false;
 
-  /// Calcular status según reglas
-  String _calculateStatus(DateTime now) {
+  /// ✅ Cargar configuración desde Supabase
+  Future<Map<String, dynamic>> _loadSettings() async {
+    final data = await supabase.from('settings').select().eq('id', 1).maybeSingle();
+    return data ?? {
+      'entry_time': '07:00',
+      'tolerance': 35,
+      'absence_limit': '12:30', // 👈 nuevo campo para falta
+    };
+  }
+
+  /// ✅ Calcular status usando configuración
+  String _calculateStatus(DateTime now, Map<String, dynamic> settings) {
     final localNow = now.toLocal();
-    final apertura = DateTime(localNow.year, localNow.month, localNow.day, 7, 0);
-    final tolerancia = DateTime(localNow.year, localNow.month, localNow.day, 7, 35);
+
+    // Hora de entrada
+    final parts = settings['entry_time'].split(':');
+    final apertura = DateTime(
+      localNow.year,
+      localNow.month,
+      localNow.day,
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+    );
+
+    // Tolerancia
+    final tolerancia = apertura.add(Duration(minutes: settings['tolerance']));
+
+    // Límite de falta
+    final faltaParts = settings['absence_limit'].split(':');
+    final limiteFalta = DateTime(
+      localNow.year,
+      localNow.month,
+      localNow.day,
+      int.parse(faltaParts[0]),
+      int.parse(faltaParts[1]),
+    );
 
     if (localNow.isBefore(apertura)) {
       return "presente";
     } else if (localNow.isBefore(tolerancia)) {
       return "presente";
-    } else {
+    } else if (localNow.isBefore(limiteFalta)) {
       return "retardo";
+    } else {
+      return "falta";
     }
   }
 
@@ -36,7 +70,6 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
     final today = DateTime(now.year, now.month, now.day);
 
     try {
-      // Validar que el alumno exista
       final student = await supabase
           .from('students')
           .select('id')
@@ -44,6 +77,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
           .maybeSingle();
 
       if (student == null) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -64,7 +98,6 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
         return;
       }
 
-      // Verificar si ya existe asistencia hoy
       final existing = await supabase
           .from('attendance')
           .select()
@@ -72,6 +105,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
           .gte('timestamp', today.toIso8601String());
 
       if (existing.isNotEmpty) {
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Row(
@@ -92,7 +126,9 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
         return;
       }
 
-      final status = _calculateStatus(now);
+      // ✅ Usar configuración para calcular status
+      final settings = await _loadSettings();
+      final status = _calculateStatus(now, settings);
 
       await supabase.from('attendance').insert({
         'student_id': studentId,
@@ -100,12 +136,12 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
         'timestamp': now.toIso8601String(),
       });
 
+      if (!mounted) return;
       setState(() {
         lastScannedId = studentId;
         lastScanTime = now;
       });
 
-      // ✅ Confirmación visual con SnackBar verde
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -124,6 +160,7 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
         ),
       );
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Row(
@@ -146,14 +183,14 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Escanear QR automático')),
+    return AppScaffold(
+      title: "Escanear QR automático",
       body: Column(
         children: [
           Expanded(
             child: MobileScanner(
               onDetect: (capture) async {
-                if (isProcessing) return; // 👈 evita múltiples lecturas
+                if (isProcessing) return;
                 isProcessing = true;
 
                 final barcode = capture.barcodes.first;
@@ -163,7 +200,6 @@ class _ScanQrScreenState extends State<ScanQrScreen> {
                   await _saveAttendance(studentId);
                 }
 
-                // Espera 3 segundos antes de permitir otro escaneo
                 await Future.delayed(const Duration(seconds: 3));
                 isProcessing = false;
               },

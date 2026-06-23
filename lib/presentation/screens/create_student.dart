@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'app_scaffold.dart'; // ✅ Layout base con banner
 
 class CreateStudentScreen extends StatefulWidget {
   const CreateStudentScreen({super.key});
@@ -20,6 +21,8 @@ class _CreateStudentScreenState extends State<CreateStudentScreen> {
         'group_name': groupController.text,
       });
 
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Alumno creado correctamente ✅')),
       );
@@ -28,6 +31,7 @@ class _CreateStudentScreenState extends State<CreateStudentScreen> {
       nameController.clear();
       groupController.clear();
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error al crear alumno: $e')),
       );
@@ -36,8 +40,8 @@ class _CreateStudentScreenState extends State<CreateStudentScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Crear Estudiante')),
+    return AppScaffold(
+      title: "Crear Estudiante",
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -60,13 +64,12 @@ class _CreateStudentScreenState extends State<CreateStudentScreen> {
             const SizedBox(height: 20),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.blue,   // 👈 fondo azul
-                foregroundColor: Colors.white,  // 👈 texto blanco
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                padding: const EdgeInsets.symmetric(
-                    horizontal: 40, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 40, vertical: 12),
               ),
               onPressed: _crearAlumno,
               child: const Text(
@@ -74,7 +77,7 @@ class _CreateStudentScreenState extends State<CreateStudentScreen> {
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.bold,
-                  color: Colors.white, // 👈 asegura contraste
+                  color: Colors.white,
                 ),
               ),
             ),

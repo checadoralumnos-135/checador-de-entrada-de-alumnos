@@ -1,96 +1,139 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Configuración')),
-      body: ListView(
-        children: [
-          ListTile(
-            title: const Text('Crear nuevo alumno'),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const CreateStudentScreen()),
-              );
-            },
-          ),
-          // Aquí luego puedes añadir más opciones de configuración
-        ],
-      ),
-    );
-  }
+  State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class CreateStudentScreen extends StatefulWidget {
-  const CreateStudentScreen({super.key});
+class _SettingsScreenState extends State<SettingsScreen> {
+  final supabase = Supabase.instance.client;
+
+  final entryTimeController = TextEditingController();
+  final toleranceController = TextEditingController();
+  final absenceLimitController = TextEditingController();
+  final passwordController = TextEditingController();
+
+  Map<String, dynamic>? currentSettings;
 
   @override
-  State<CreateStudentScreen> createState() => _CreateStudentScreenState();
-}
+  void initState() {
+    super.initState();
+    _loadSettings();
+  }
 
-class _CreateStudentScreenState extends State<CreateStudentScreen> {
-  final supabase = Supabase.instance.client;
-  final TextEditingController _nameController = TextEditingController();
-  final TextEditingController _groupController = TextEditingController();
-  bool loading = false;
-
-  Future<void> _crearAlumno() async {
-    setState(() => loading = true);
-    try {
-      await supabase.from('students').insert({
-        'name': _nameController.text,
-        'group_name': _groupController.text,
+  Future<void> _loadSettings() async {
+    final data = await supabase.from('settings').select().eq('id', 1).maybeSingle();
+    if (data != null) {
+      setState(() {
+        currentSettings = data;
       });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Alumno creado correctamente')),
-      );
-
-      _nameController.clear();
-      _groupController.clear();
-    } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error al crear alumno: $e')),
-      );
-    } finally {
-      setState(() => loading = false);
+      entryTimeController.text = data['entry_time'] ?? '07:00';
+      toleranceController.text = data['tolerance']?.toString() ?? '35';
+      absenceLimitController.text = data['absence_limit'] ?? '12:30';
     }
   }
 
+  Future<void> _saveSettings() async {
+    // ✅ Verificar contraseña antes de guardar
+    if (passwordController.text != "admin123") {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Contraseña incorrecta'),
+          backgroundColor: Colors.red,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    await supabase.from('settings').upsert({
+      'id': 1,
+      'entry_time': entryTimeController.text,
+      'tolerance': int.tryParse(toleranceController.text) ?? 35,
+      'absence_limit': absenceLimitController.text,
+    });
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Configuración guardada correctamente'),
+        backgroundColor: Colors.green,
+        duration: Duration(seconds: 2),
+      ),
+    );
+
+    _loadSettings(); // refrescar vista
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Crear alumno')),
-      body: Padding(
+      resizeToAvoidBottomInset: true, // 👈 evita overflow con teclado
+      appBar: AppBar(title: const Text("Configuración de asistencia")),
+      body: SingleChildScrollView( // 👈 permite scroll si el teclado tapa contenido
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            TextField(
-              controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Nombre del alumno',
-                border: OutlineInputBorder(),
+            // ✅ Mostrar configuración actual
+            if (currentSettings != null) Card(
+              color: Colors.blue.shade50,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    Text("Configuración actual:", style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text("Entrada: ${currentSettings!['entry_time']}"),
+                    Text("Tolerancia: ${currentSettings!['tolerance']} min"),
+                    Text("Falta después de: ${currentSettings!['absence_limit']}"),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _groupController,
+
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: entryTimeController,
               decoration: const InputDecoration(
-                labelText: 'Grupo (ej. 1A)',
-                border: OutlineInputBorder(),
+                labelText: 'Hora de entrada (HH:MM)',
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: toleranceController,
+              decoration: const InputDecoration(
+                labelText: 'Tolerancia en minutos',
+              ),
+              keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: absenceLimitController,
+              decoration: const InputDecoration(
+                labelText: 'Hora límite de falta (HH:MM)',
+              ),
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: passwordController,
+              decoration: const InputDecoration(
+                labelText: 'Contraseña de administrador',
+              ),
+              obscureText: true,
+            ),
+            const SizedBox(height: 24),
             ElevatedButton(
-              onPressed: _crearAlumno,
-              child: loading
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Guardar'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.blue,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 40),
+              ),
+              onPressed: _saveSettings,
+              child: const Text("Guardar"),
             ),
           ],
         ),

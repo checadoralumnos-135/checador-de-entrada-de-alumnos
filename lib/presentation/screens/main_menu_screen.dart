@@ -1,15 +1,33 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_scaffold.dart'; 
+import 'settings_screen.dart'; // ✅ Importamos la pantalla de configuración
+
 class MainMenuScreen extends StatelessWidget {
   const MainMenuScreen({super.key});
+
 
   @override
   Widget build(BuildContext context) {
     final supabase = Supabase.instance.client;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Menú Principal')),
+    return AppScaffold(
+      title: "Menú Principal",
+      // ✅ Botón de configuración en la AppBar
+      actions: [
+        IconButton(
+          icon: const Icon(Icons.settings),
+          tooltip: "Configuración",
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (context) => const SettingsScreen()),
+            );
+          },
+        ),
+      ],
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: GridView.count(
@@ -47,14 +65,20 @@ class MainMenuScreen extends StatelessWidget {
             ),
             _menuButton(
               context,
+              icon: Icons.list,
+              label: 'Lista de alumnos',
+              route: '/studentsList',
+              color: Colors.teal,
+            ),
+            _menuButton(
+              context,
               icon: Icons.logout,
               label: 'Cerrar Sesión',
-              route: '/login',
               color: Colors.red,
               onTap: () async {
                 await supabase.auth.signOut();
                 if (context.mounted) {
-                  Navigator.pushReplacementNamed(context, '/login');
+                  Navigator.pushReplacementNamed(context, '/mainMenu');
                 }
               },
             ),
@@ -68,7 +92,7 @@ class MainMenuScreen extends StatelessWidget {
     BuildContext context, {
     required IconData icon,
     required String label,
-    required String route,
+    String? route,
     required Color color,
     VoidCallback? onTap,
   }) {
@@ -80,7 +104,12 @@ class MainMenuScreen extends StatelessWidget {
         ),
         padding: const EdgeInsets.all(20),
       ),
-      onPressed: onTap ?? () => Navigator.pushNamed(context, route),
+      onPressed: onTap ??
+          () {
+            if (route != null) {
+              Navigator.pushNamed(context, route);
+            }
+          },
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

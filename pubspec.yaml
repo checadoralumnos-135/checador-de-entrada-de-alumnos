@@ -31,24 +31,24 @@ dependencies:
   flutter:
     sdk: flutter
 
-  # Conexión a Supabase
   supabase_flutter: ^2.0.0
-
-  # Generar códigos QR
   qr_flutter: ^4.0.0
-
-  # Escanear códigos QR
   glade_forms: ^1.2.3
-
-
-  # Crear y exportar PDF
   pdf: ^3.10.0
   printing: ^5.12.0
   mobile_scanner: ^3.5.0
   lottie: ^2.0.0
   animations: ^2.0.0
   google_fonts: ^6.0.0
+  open_filex: ^4.3.2
+  permission_handler: ^11.3.0
+  image_picker: ^1.0.0
+  path: ^1.8.3
+  connectivity_plus: ^6.0.3
 
+  file_selector: ^1.0.0
+
+  csv: ^5.0.0
 
 dev_dependencies:
   flutter_test:
@@ -102,3 +102,7 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+  assets:
+    - assets/fonts/Roboto-Regular.ttf
+    - assets/fonts/Roboto-Bold.ttf
+    - assets/logo.png

@@ -1,28 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'presentation/screens/login_screen.dart';
-import 'presentation/screens/register_screen.dart';
 import 'presentation/screens/main_menu_screen.dart';
 import 'presentation/screens/scan_qr_screen.dart';
 import 'presentation/screens/download_info_screen.dart';
 import 'presentation/screens/search_student_screen.dart';
 import 'presentation/screens/create_student.dart';
+import 'presentation/screens/students_list.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(
-    url: 'https://iqjlvnsjihrpyhhtvqlw.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlxamx2bnNqaWhycHloaHR2cWx3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY5NjQ5NTAsImV4cCI6MjA5MjU0MDk1MH0.xdK8e94EpTNuDm7YaXadrY8zTAgA1MXhxTOszo-EiAs',
-  );
+    url: 'https://yhjafazkervajysasfxe.supabase.co',
+    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InloamFmYXprZXJ2YWp5c2FzZnhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODIwOTAxMjAsImV4cCI6MjA5NzY2NjEyMH0.ExgWe12thZ23fO_cuqk6S7EFIoT_t-R4_nfJImlY7ug'
+ );
 
-  final session = Supabase.instance.client.auth.currentSession;
-
-  runApp(ChecadorApp(initialSession: session));
+  runApp(const ChecadorApp());
 }
 
 class ChecadorApp extends StatelessWidget {
-  final Session? initialSession;
-  const ChecadorApp({super.key, this.initialSession});
+  const ChecadorApp({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -59,15 +55,14 @@ class ChecadorApp extends StatelessWidget {
           prefixIconColor: Colors.blue,
         ),
       ),
-      initialRoute: initialSession != null ? '/mainMenu' : '/login',
+      initialRoute: '/mainMenu',
       routes: {
-        '/login': (context) => const LoginScreen(),
-        '/register': (context) => const RegisterScreen(),
         '/mainMenu': (context) => const MainMenuScreen(),
         '/scanQr': (context) => const ScanQrScreen(),
         '/createStudent': (context) => const CreateStudentScreen(),
         '/downloadInfo': (context) => const DownloadInfoScreen(),
         '/searchStudent': (context) => const SearchStudentScreen(),
+        '/studentsList': (context) => const StudentsListScreen(),
       },
     );
   }
